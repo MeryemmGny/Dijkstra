@@ -1,0 +1,140 @@
+#3. All Pairs Shortest Path
+
+"""
+All-Pairs Shortest Path (APSP) Analysis Module
+This module implements Dijkstra's algorithm to find shortest paths between all pairs
+of vertices in a weighted graph, and analyzes the results for prime and perfect square
+distances.
+Functions:
+    isPrime(x: int) -> bool
+        Checks if a number is prime.
+    isSquare(x: int) -> bool
+        Checks if a number is a perfect square.
+    readFile(name: str) -> tuple[list[list[tuple[int, int]]], int]
+        Reads a graph from a file and returns the adjacency list and vertex count.
+        File format: First line contains n (number of vertices).
+        Following lines: u v w (edge from u to v with weight w).
+    shortestPath(g: list[list[tuple[int, int]]], start: int, n: int) -> list[float]
+        Computes shortest distances from a start vertex to all other vertices
+        using Dijkstra's algorithm.
+        Returns a list of distances indexed by vertex.
+    solve(g: list[list[tuple[int, int]]], n: int) -> tuple[int, int, float, list[tuple[int, int]]]
+        Analyzes all-pairs shortest paths and returns:
+        - Count of paths with prime distances
+        - Count of paths with perfect square distances
+        - Maximum shortest distance found
+        - List of vertex pairs achieving the maximum distance
+    run_program() -> None
+        Main execution function that reads the graph from "APSP_graph.txt",
+        solves the APSP problem, and prints results.
+"""
+
+import heapq
+import math
+
+# check if a number is prime
+def isPrime(x):
+    return prime_table[x] if x < len(prime_table) else False
+
+# check if a number is a perfect square
+def isSquare(x):
+    r = int(x ** 0.5)
+    return r * r == x
+
+# precompute primes using sieve (FAST)
+def buildPrimeTable(limit):
+    table = [True] * (limit + 1)
+    table[0] = table[1] = False
+    for i in range(2, int(limit ** 0.5) + 1):
+        if table[i]:
+            for j in range(i * i, limit + 1, i):
+                table[j] = False
+    return table
+
+# read graph from file
+def readFile(name):
+    f = open(name, "r")
+    
+    first = f.readline().split()
+    n = int(first[0])
+    
+    g = [[] for _ in range(n)]
+    
+    for line in f:
+        u, v, w = map(int, line.split())
+        g[u].append((v, w))
+        g[v].append((u, w))
+    
+    f.close()
+    return g, n
+
+# Dijkstra's algorithm to find shortest paths from start vertex to all others
+def shortestPath(g, start, n):
+    dist = [float('inf')] * n
+    dist[start] = 0
+    
+    pq = [(0, start)]
+    
+    while pq:
+        d, u = heapq.heappop(pq)
+        
+        if d > dist[u]:
+            continue
+        
+        for v, w in g[u]:
+            new_d = d + w
+            
+            if new_d < dist[v]:
+                dist[v] = new_d
+                heapq.heappush(pq, (new_d, v))
+    
+    return dist
+
+# analyze all pairs shortest paths
+def solve(g, n):
+    primeCount = 0
+    squareCount = 0
+    maxDist = -1
+    pairs = []
+
+    # estimate max distance (safe upper bound)
+    max_possible = 1000000
+    global prime_table
+    prime_table = buildPrimeTable(max_possible)
+
+    for i in range(5):
+        if i % 50 == 0:
+            print("Working on node:", i)
+        
+        dists = shortestPath(g, i, n)
+        
+        for j in range(i + 1, n):
+            if dists[j] != float('inf'):
+                d = int(dists[j])
+                
+                if isPrime(d):
+                    primeCount += 1
+                
+                if isSquare(d):
+                    squareCount += 1
+                
+                if d > maxDist:
+                    maxDist = d
+                    pairs = [(i, j)]
+                elif d == maxDist:
+                    pairs.append((i, j))
+    
+    return primeCount, squareCount, maxDist, pairs
+
+# run the program
+def run_program():
+    g, n = readFile("APSP_graph.txt")
+    
+    p, s, m, pairs = solve(g, n)
+    
+    print("Prime paths:", p)
+    print("Square paths:", s)
+    print("Longest shortest distance:", m)
+    print("Pairs:", pairs)
+
+run_program()
